@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Monitoring Dashboard</title>
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent: #10b981;
+            --danger: #ef4444;
+            --tag-bg: #2d3748;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background-color: var(--card-bg);
+            border-color: var(--text-muted);
+        }
+
+        /* Stats Grid */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 240px;
+            width: 100%;
+        }
+
+        /* Filters Section */
+        .filters-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) auto;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-input {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 0.6rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus {
+            border-color: var(--primary);
+        }
+
+        /* Table */
+        .table-responsive {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+
+        th {
+            background-color: rgba(15, 23, 42, 0.6);
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 0.875rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: #3b82f620;
+            color: #60a5fa;
+            border: 1px solid #3b82f640;
+        }
+
+        .mention-title {
+            font-weight: 600;
+            color: #f1f5f9;
+            margin-bottom: 0.25rem;
+        }
+
+        .mention-snippet {
+            color: var(--text-muted);
+            font-size: 0.825rem;
+            line-height: 1.4;
+            max-width: 500px;
+        }
+
+        .mention-meta {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.35rem;
+        }
+
+        .mention-meta a {
+            color: #60a5fa;
+            text-decoration: none;
+        }
+
+        .mention-meta a:hover {
+            text-decoration: underline;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .notification {
+            position: fixed;
+            top: 1.5rem;
+            right: 1.5rem;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            background-color: var(--card-bg);
+            border: 1px solid var(--primary);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 100;
+            color: white;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div id="toast" class="notification"></div>
+    <div class="container">
+        <header>
+            <div class="header-title">
+                <h1>Media Monitoring Dashboard</h1>
+                <p>Ingestion, Search & Aggregated Analytics Service</p>
+            </div>
+            <div class="header-actions">
+                <a href="/docs" target="_blank" class="btn btn-outline">Swagger API Docs</a>
+                <button id="btn-seed" onclick="triggerSeedIngest()" class="btn btn-primary">
+                    ⚡ Ingest Seed Data
+                </button>
+            </div>
+        </header>
+
+        <!-- Charts Grid -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Mentions by Source</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="sourceChart"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Daily Volume Trend</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="dayChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mentions Search & Table -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">Mentions Explorer</div>
+                <span id="results-count" class="badge">0 records</span>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters-bar">
+                <div class="form-group">
+                    <label for="search-query">Search Keyword</label>
+                    <input type="text" id="search-query" class="form-input" placeholder="e.g. Ringgit, MRT3, Flood...">
+                </div>
+                <div class="form-group">
+                    <label for="filter-source">Source</label>
+                    <input type="text" id="filter-source" class="form-input" placeholder="e.g. The Star, Twitter...">
+                </div>
+                <div class="form-group">
+                    <label for="filter-from">From Date</label>
+                    <input type="date" id="filter-from" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label for="filter-to">To Date</label>
+                    <input type="date" id="filter-to" class="form-input">
+                </div>
+                <div>
+                    <button onclick="currentPage=1; loadMentions();" class="btn btn-primary" style="height: 38px;">
+                        Filter
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 120px;">Source</th>
+                            <th>Title & Content</th>
+                            <th style="width: 140px;">Published Date</th>
+                            <th style="width: 110px;">Engagement</th>
+                            <th style="width: 130px;">Author</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mentions-tbody">
+                        <tr>
+                            <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                Loading mentions...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination">
+                <span id="page-info">Page 1 of 1</span>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button id="btn-prev" onclick="changePage(-1)" class="btn btn-outline btn-sm">Previous</button>
+                    <button id="btn-next" onclick="changePage(1)" class="btn btn-outline btn-sm">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sourceChartInstance = null;
+        let dayChartInstance = null;
+        let currentPage = 1;
+        const pageSize = 10;
+
+        function showToast(msg) {
+            const toast = document.getElementById("toast");
+            toast.textContent = msg;
+            toast.style.display = "block";
+            setTimeout(() => { toast.style.display = "none"; }, 3500);
+        }
+
+        async function triggerSeedIngest() {
+            const btn = document.getElementById("btn-seed");
+            btn.disabled = true;
+            btn.textContent = "Ingesting...";
+            try {
+                // Fetch local seed JSON file
+                const seedRes = await fetch("/seed_mentions.json");
+                const seedData = await seedRes.json();
+
+                const res = await fetch("/internal/mentions/bulk", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(seedData)
+                });
+                const result = await res.json();
+                showToast(`Ingested: ${result.inserted} inserted, ${result.duplicates_skipped} duplicates skipped.`);
+                await refreshAll();
+            } catch (err) {
+                console.error(err);
+                showToast("Error ingesting seed mentions");
+            } finally {
+                btn.disabled = false;
+                btn.textContent = "⚡ Ingest Seed Data";
+            }
+        }
+
+        async function loadStats() {
+            try {
+                // By Source
+                const resSource = await fetch("/mentions/stats?group_by=source");
+                const dataSrc = await resSource.json();
+
+                const srcLabels = dataSrc.data.map(d => d.key);
+                const srcValues = dataSrc.data.map(d => d.count);
+
+                if (sourceChartInstance) sourceChartInstance.destroy();
+                const ctxSrc = document.getElementById("sourceChart").getContext("2d");
+                sourceChartInstance = new Chart(ctxSrc, {
+                    type: 'doughnut',
+                    data: {
+                        labels: srcLabels,
+                        datasets: [{
+                            data: srcValues,
+                            backgroundColor: [
+                                '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#6366f1'
+                            ],
+                            borderColor: '#1e293b',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { color: '#94a3b8' } }
+                        }
+                    }
+                });
+
+                // By Day
+                const resDay = await fetch("/mentions/stats?group_by=day");
+                const dataDay = await resDay.json();
+
+                const dayLabels = dataDay.data.map(d => d.key);
+                const dayValues = dataDay.data.map(d => d.count);
+
+                if (dayChartInstance) dayChartInstance.destroy();
+                const ctxDay = document.getElementById("dayChart").getContext("2d");
+                dayChartInstance = new Chart(ctxDay, {
+                    type: 'bar',
+                    data: {
+                        labels: dayLabels,
+                        datasets: [{
+                            label: 'Mentions Count',
+                            data: dayValues,
+                            backgroundColor: '#3b82f6',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+                            y: { ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: '#334155' } }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error("Failed to load stats:", err);
+            }
+        }
+
+        async function loadMentions() {
+            const q = document.getElementById("search-query").value;
+            const source = document.getElementById("filter-source").value;
+            const fromDate = document.getElementById("filter-from").value;
+            const toDate = document.getElementById("filter-to").value;
+
+            const params = new URLSearchParams({
+                page: currentPage,
+                page_size: pageSize
+            });
+            if (q) params.append("q", q);
+            if (source) params.append("source", source);
+            if (fromDate) params.append("from", fromDate);
+            if (toDate) params.append("to", toDate);
+
+            try {
+                const res = await fetch(`/mentions?${params.toString()}`);
+                const data = await res.json();
+
+                document.getElementById("results-count").textContent = `${data.total} records`;
+                document.getElementById("page-info").textContent = `Page ${data.page} of ${data.total_pages}`;
+                document.getElementById("btn-prev").disabled = (data.page <= 1);
+                document.getElementById("btn-next").disabled = (data.page >= data.total_pages);
+
+                const tbody = document.getElementById("mentions-tbody");
+                if (data.items.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 2rem; color:#94a3b8;">No mentions found matching criteria.</td></tr>`;
+                    return;
+                }
+
+                tbody.innerHTML = data.items.map(item => {
+                    const pubDate = item.published_at ? new Date(item.published_at).toLocaleString() : '—';
+                    const link = item.url ? `<div class="mention-meta"><a href="${item.url}" target="_blank">🔗 ${item.url}</a></div>` : '';
+                    return `
+                        <tr>
+                            <td><span class="badge">${item.source}</span></td>
+                            <td>
+                                ${item.title ? `<div class="mention-title">${item.title}</div>` : ''}
+                                <div class="mention-snippet">${item.content}</div>
+                                ${link}
+                            </td>
+                            <td>${pubDate}</td>
+                            <td><strong>${item.engagement ? item.engagement.toLocaleString() : 0}</strong></td>
+                            <td>${item.author || '—'}</td>
+                        </tr>
+                    `;
+                }).join("");
+            } catch (err) {
+                console.error("Failed to load mentions:", err);
+            }
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            loadMentions();
+        }
+
+        async function refreshAll() {
+            await Promise.all([loadStats(), loadMentions()]);
+        }
+
+        // Initialize on load
+        window.addEventListener("DOMContentLoaded", refreshAll);
+    </script>
+</body>
+</html>
