@@ -6,9 +6,13 @@ A production-grade, lightweight backend service built with **Python (FastAPI)** 
 
 ## 🚀 How to Run It (From Clone to Working Endpoint)
 
-You can run the service either using **Docker Compose** (recommended for a 1-command setup) or **Locally with a local PostgreSQL instance**.
+### 1. Prerequisites
+- **Python 3.10+** installed
+- **PostgreSQL** running locally on default port `5432`
 
-### Option A: Running with Docker Compose (Recommended)
+---
+
+### 2. Setup & Installation
 
 1. **Clone the repository**:
    ```bash
@@ -16,53 +20,54 @@ You can run the service either using **Docker Compose** (recommended for a 1-com
    cd Task-People-Pixel
    ```
 
-2. **Start the application and PostgreSQL**:
-   ```bash
-   docker compose up --build
-   ```
-   *This automatically provisions PostgreSQL 16, runs the schema migration (`001_initial_schema.sql`), and starts the FastAPI service at `http://localhost:8000`.*
-
-3. **Verify Health & Access Docs**:
-   - Interactive Swagger API Docs: [http://localhost:8000/docs](http://localhost:8000/docs)
-   - Visual Analytics Dashboard: [http://localhost:8000/](http://localhost:8000/)
-
----
-
-### Option B: Running Locally
-
-1. **Prerequisites**:
-   - Python 3.10+ installed
-   - PostgreSQL running locally with database `mentions_db` created
-
-2. **Setup virtual environment & install dependencies**:
+2. **Create and activate virtual environment**:
    ```bash
    python -m venv venv
    # On Windows:
    .\venv\Scripts\activate
    # On macOS/Linux:
    source venv/bin/activate
+   ```
 
+3. **Install dependencies**:
+   ```bash
    pip install -r requirements.txt
    ```
 
-3. **Configure Environment Variables**:
-   Create a `.env` file (or export variables):
+4. **Configure Environment Variables (Optional)**:
+   By default, the application connects to `postgresql://postgres:postgrespassword@localhost:5432/mentions_db`.
+   If your PostgreSQL username/password is different, create a `.env` file:
    ```env
-   DATABASE_URL=postgresql://postgres:postgrespassword@localhost:5432/mentions_db
+   DATABASE_URL=postgresql://<username>:<password>@localhost:5432/mentions_db
    HOST=0.0.0.0
    PORT=8000
    ```
 
-4. **Run the Service**:
-   ```bash
-   uvicorn app.main:app --reload --port 8000
-   ```
-   *(Database migrations in `migrations/001_initial_schema.sql` are executed automatically upon application startup).*
+---
 
-5. **Run Automated Tests**:
-   ```bash
-   pytest -v
-   ```
+### 3. Run the Service
+
+Start the FastAPI application:
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+> **Note**: Database creation and schema migration (`migrations/001_initial_schema.sql`) execute automatically upon application startup.
+
+---
+
+### 4. Access Interactive Interfaces
+
+- **Visual Analytics Dashboard**: [http://localhost:8000/](http://localhost:8000/) *(Interactive Chart.js charts, keyword search & 1-click seed ingest)*
+- **Interactive Swagger API Docs**: [http://localhost:8000/docs](http://localhost:8000/docs)
+
+---
+
+### 5. Run Automated Tests
+
+Run the full test suite covering data sanitization, idempotency, search filters, and statistics:
+```bash
+pytest -v
+```
 
 ---
 
@@ -165,7 +170,7 @@ The ingestion pipeline (`app/services/cleaner.py`) handles:
 - **Total Time Spent**: ~3.5 hours
 - **Session 1 (1.0h)**: Requirements analysis, edge case exploration on `seed_mentions.json`, and database schema design with pure SQL migration.
 - **Session 2 (1.5h)**: Implementing data sanitization (HTML, dates, numbers), idempotency hashing, and FastAPI route handlers (`/internal/mentions/bulk`, `/mentions`, `/mentions/stats`).
-- **Session 3 (1.0h)**: Automated test suite creation (`pytest`), interactive dashboard frontend with Chart.js, and Docker configuration.
+- **Session 3 (1.0h)**: Automated test suite creation (`pytest`), interactive dashboard frontend with Chart.js, and documentation.
 
 ---
 
@@ -174,7 +179,7 @@ The ingestion pipeline (`app/services/cleaner.py`) handles:
 1. **PostgreSQL Full-Text Search (FTS) & GIN Index**:
    - Implement `tsvector` generated columns and GIN index with English and Malay stemming dictionaries for advanced ranking (`ts_rank`) and fuzzy matching.
 2. **Asynchronous Background Processing Queue**:
-   - Move heavy bulk ingestion pipelines to a background task worker (e.g. Celery / ARQ / BullMQ) with streaming chunk processing for multi-gigabyte ingestion payloads.
+   - Move heavy bulk ingestion pipelines to a background task worker (e.g. Celery / ARQ) with streaming chunk processing for multi-gigabyte ingestion payloads.
 3. **Engagement Metric Updates on Ingestion (Upsert)**:
    - Enhance the duplicate rule to update `engagement` and `last_updated_at` when a newer version of the same mention is observed, rather than silently ignoring it.
 4. **Enhanced Data Pipeline Audit Logging**:
