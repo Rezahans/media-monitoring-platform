@@ -1,3 +1,10 @@
+import sys
+import asyncio
+
+# Fix psycopg async on Windows ProactorEventLoop
+if sys.platform == "win32":
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -37,7 +44,7 @@ app.include_router(ingest.router)
 app.include_router(mentions.router)
 app.include_router(stats.router)
 
-# Mount static files directory if present
+# Mount static files directory
 static_dir = os.path.join(os.path.dirname(__file__), "static")
 if os.path.exists(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
